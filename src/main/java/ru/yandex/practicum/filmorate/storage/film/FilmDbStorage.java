@@ -230,7 +230,6 @@ public class FilmDbStorage implements FilmStorage {
                     JOIN target_likes tl ON l.film_id = tl.film_id
                     WHERE l.user_id != ?
                 ),
-            
                 -- количество пересечений лайков по юзерам
                 film_scores AS (
                     SELECT l.film_id, COUNT(*) as score
