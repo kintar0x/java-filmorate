@@ -127,10 +127,6 @@ public class UserDbStorage implements UserStorage {
         return users;
     }
 
-    /**
-     * Загружает всех друзей пользователя.
-     * Учитываются как неподтверждённые, так и подтверждённые заявки.
-     */
     private void loadFriends(User user) {
         List<Integer> friendIds = jdbcTemplate.query("""
                         SELECT friend_id
@@ -216,40 +212,16 @@ public class UserDbStorage implements UserStorage {
     @Override
     @Transactional
     public void removeFriend(int userId, int friendId) {
-        List<Integer> statuses = jdbcTemplate.query("""
-                        SELECT status_id
-                        FROM friendships
-                        WHERE user_id = ? AND friend_id = ?
-                        """,
-                (rs, rowNum) -> rs.getInt("status_id"),
-                userId,
-                friendId
-        );
-
-        if (statuses.isEmpty()) {
-            return;
-        }
-
-        int status = statuses.get(0);
-
         jdbcTemplate.update("""
-                        DELETE FROM friendships
-                        WHERE user_id = ? AND friend_id = ?
-                        """,
+                    DELETE FROM friendships
+                    WHERE (user_id = ? AND friend_id = ?)
+                       OR (user_id = ? AND friend_id = ?)
+                    """,
                 userId,
-                friendId
+                friendId,
+                friendId,
+                userId
         );
-
-        // При подтверждённой дружбе удаляем и встречную запись.
-        if (status == CONFIRMED) {
-            jdbcTemplate.update("""
-                            DELETE FROM friendships
-                            WHERE user_id = ? AND friend_id = ?
-                            """,
-                    friendId,
-                    userId
-            );
-        }
     }
 
     @Override
