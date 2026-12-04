@@ -36,14 +36,15 @@ class ReviewControllerTest {
         int voterId = createUser("reviewVoter");
         int filmId = createFilm("Review film");
 
-        String reviewJson = """
-                { "content": "Interesting film",
-                  "isPositive": true,
-                  "userId": %d,
-                  "filmId": %d,
-                  "useful": 100
-                }
-                """.formatted(authorId, filmId);
+        String reviewJson = String.format(
+                "{\"content\":\"Interesting film\","
+                        + "\"isPositive\":true,"
+                        + "\"userId\":%d,"
+                        + "\"filmId\":%d,"
+                        + "\"useful\":100}",
+                authorId,
+                filmId
+        );
 
         String response = mockMvc.perform(post("/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -75,14 +76,16 @@ class ReviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].reviewId").value(reviewId));
 
-        String updatedReviewJson = """
-                { "reviewId": %d,
-                  "content": "Updated review",
-                  "isPositive": false,
-                  "userId": %d,
-                  "filmId": %d
-                }
-                """.formatted(reviewId, authorId, filmId);
+        String updatedReviewJson = String.format(
+                "{\"reviewId\":%d,"
+                        + "\"content\":\"Updated review\","
+                        + "\"isPositive\":false,"
+                        + "\"userId\":%d,"
+                        + "\"filmId\":%d}",
+                reviewId,
+                authorId,
+                filmId
+        );
 
         mockMvc.perform(put("/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -106,13 +109,13 @@ class ReviewControllerTest {
     @Test
     void shouldRejectReviewWithUnknownFilm() throws Exception {
         int userId = createUser("reviewUserUnknownFilm");
-        String reviewJson = """
-                { "content": "Review",
-                  "isPositive": true,
-                  "userId": %d,
-                  "filmId": 999999
-                }
-                """.formatted(userId);
+        String reviewJson = String.format(
+                "{\"content\":\"Review\","
+                        + "\"isPositive\":true,"
+                        + "\"userId\":%d,"
+                        + "\"filmId\":999999}",
+                userId
+        );
 
         mockMvc.perform(post("/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
