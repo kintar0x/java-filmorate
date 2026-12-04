@@ -161,7 +161,6 @@ public class UserDbStorage implements UserStorage {
                 friendId
         );
 
-        // Если пользователь уже добавил этого друга, ничего не делаем.
         if (exists != null && exists > 0) {
             return;
         }
@@ -177,7 +176,6 @@ public class UserDbStorage implements UserStorage {
         );
 
         if (reverseExists != null && reverseExists > 0) {
-            // Встречная заявка подтверждает дружбу.
             jdbcTemplate.update("""
                             UPDATE friendships
                             SET status_id = ?
@@ -197,7 +195,6 @@ public class UserDbStorage implements UserStorage {
                     CONFIRMED
             );
         } else {
-            // Первая заявка создаёт неподтверждённую дружбу.
             jdbcTemplate.update("""
                             INSERT INTO friendships (user_id, friend_id, status_id)
                             VALUES (?, ?, ?)
@@ -213,10 +210,10 @@ public class UserDbStorage implements UserStorage {
     @Transactional
     public void removeFriend(int userId, int friendId) {
         jdbcTemplate.update("""
-                    DELETE FROM friendships
-                    WHERE (user_id = ? AND friend_id = ?)
-                       OR (user_id = ? AND friend_id = ?)
-                    """,
+                        DELETE FROM friendships
+                        WHERE (user_id = ? AND friend_id = ?)
+                           OR (user_id = ? AND friend_id = ?)
+                        """,
                 userId,
                 friendId,
                 friendId,
@@ -227,13 +224,15 @@ public class UserDbStorage implements UserStorage {
     @Override
     public List<User> getFriends(int userId) {
         return jdbcTemplate.query("""
-                        SELECT u.*
+                        SELECT DISTINCT u.*
                         FROM users u
-                        JOIN friendships f ON f.friend_id = u.user_id
-                        WHERE f.user_id = ?
+                        JOIN friendships f
+                            ON (f.friend_id = u.user_id AND f.user_id = ?)
+                            OR (f.user_id = u.user_id AND f.friend_id = ?)
                         ORDER BY u.user_id
                         """,
                 userRowMapper,
+                userId,
                 userId
         );
     }

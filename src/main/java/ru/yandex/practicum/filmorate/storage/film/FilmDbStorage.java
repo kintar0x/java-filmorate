@@ -60,12 +60,11 @@ public class FilmDbStorage implements FilmStorage {
         }
 
         film.setId(key.intValue());
-
         saveGenres(film);
 
         return getFilmById(film.getId())
                 .orElseThrow(() -> new NotFoundException(
-                        "Созданный фильм не найден"
+                        "Фильм с id=" + film.getId() + " не найден"
                 ));
     }
 
@@ -75,20 +74,31 @@ public class FilmDbStorage implements FilmStorage {
     public Film updateFilm(Film film) {
         validateMpa(film);
         validateGenres(film);
+
         int updated = jdbcTemplate.update("""
                         UPDATE films
                         SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ?
                         WHERE film_id = ?
-                        """, film.getName(), film.getDescription(), Date.valueOf(film.getReleaseDate()),
-                film.getDuration(), film.getMpa().getId(), film.getId());
+                        """,
+                film.getName(),
+                film.getDescription(),
+                Date.valueOf(film.getReleaseDate()),
+                film.getDuration(),
+                film.getMpa().getId(),
+                film.getId()
+        );
+
         if (updated == 0) {
-            throw new NotFoundException("Фильм с id=" + film.getId() + " не найден");
+            throw new NotFoundException(
+                    "Фильм с id=" + film.getId() + " не найден"
+            );
         }
+
         saveGenres(film);
 
         return getFilmById(film.getId())
                 .orElseThrow(() -> new NotFoundException(
-                        "Обновлённый фильм не найден"
+                        "Фильм с id=" + film.getId() + " не найден"
                 ));
     }
 
