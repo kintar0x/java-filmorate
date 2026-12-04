@@ -37,8 +37,7 @@ class ReviewControllerTest {
         int filmId = createFilm("Review film");
 
         String reviewJson = """
-                {
-                  "content": "Interesting film",
+                { "content": "Interesting film",
                   "isPositive": true,
                   "userId": %d,
                   "filmId": %d,
@@ -77,8 +76,7 @@ class ReviewControllerTest {
                 .andExpect(jsonPath("$[0].reviewId").value(reviewId));
 
         String updatedReviewJson = """
-                {
-                  "reviewId": %d,
+                { "reviewId": %d,
                   "content": "Updated review",
                   "isPositive": false,
                   "userId": %d,
@@ -109,8 +107,7 @@ class ReviewControllerTest {
     void shouldRejectReviewWithUnknownFilm() throws Exception {
         int userId = createUser("reviewUserUnknownFilm");
         String reviewJson = """
-                {
-                  "content": "Review",
+                { "content": "Review",
                   "isPositive": true,
                   "userId": %d,
                   "filmId": 999999
