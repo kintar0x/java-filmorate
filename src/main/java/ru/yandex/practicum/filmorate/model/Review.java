@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -10,7 +9,7 @@ import lombok.Data;
 @Data
 public class Review {
 
-    private int reviewId;
+    private Integer reviewId;
 
     @NotBlank(message = "Текст отзыва не может быть пустым")
     @Size(max = 1000, message = "Текст отзыва не может быть длиннее 1000 символов")
@@ -19,11 +18,11 @@ public class Review {
     @NotNull(message = "Поле isPositive не может быть null")
     private Boolean positive;
 
-    private int userId;
+    private Integer userId;
 
-    private int filmId;
+    private Integer filmId;
 
-    private int useful;
+    private Integer useful;
 
     @JsonProperty("isPositive")
     public Boolean isPositive() {

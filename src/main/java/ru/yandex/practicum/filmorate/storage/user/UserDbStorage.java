@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.storage.user;
 
 import lombok.RequiredArgsConstructor;
@@ -20,7 +19,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserDbStorage implements UserStorage {
 
-    private static final int UNCONFIRMED = 1;
     private static final int CONFIRMED = 2;
 
     private final JdbcTemplate jdbcTemplate;
@@ -36,24 +34,16 @@ public class UserDbStorage implements UserStorage {
                     "INSERT INTO users (email, login, name, birthday) VALUES (?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS
             );
-
             statement.setString(1, user.getEmail());
             statement.setString(2, user.getLogin());
             statement.setString(3, user.getName());
-            statement.setDate(
-                    4,
-                    user.getBirthday() == null ? null : Date.valueOf(user.getBirthday())
-            );
-
+            statement.setDate(4, user.getBirthday() == null ? null : Date.valueOf(user.getBirthday()));
             return statement;
         }, keyHolder);
 
         Number key = keyHolder.getKey();
-
         if (key == null) {
-            throw new IllegalStateException(
-                    "База данных не вернула id созданного пользователя"
-            );
+            throw new IllegalStateException("База данных не вернула id созданного пользователя");
         }
 
         user.setId(key.intValue());
@@ -63,26 +53,18 @@ public class UserDbStorage implements UserStorage {
     @Override
     @Transactional
     public User updateUser(User user) {
-        Date birthday = user.getBirthday() == null
-                ? null
-                : Date.valueOf(user.getBirthday());
+        Date birthday = user.getBirthday() == null ? null : Date.valueOf(user.getBirthday());
 
         int updated = jdbcTemplate.update("""
                         UPDATE users
                         SET email = ?, login = ?, name = ?, birthday = ?
                         WHERE user_id = ?
                         """,
-                user.getEmail(),
-                user.getLogin(),
-                user.getName(),
-                birthday,
-                user.getId()
+                user.getEmail(), user.getLogin(), user.getName(), birthday, user.getId()
         );
 
         if (updated == 0) {
-            throw new NotFoundException(
-                    "Пользователь с id=" + user.getId() + " не найден"
-            );
+            throw new NotFoundException("Пользователь с id=" + user.getId() + " не найден");
         }
 
         return user;
@@ -91,39 +73,24 @@ public class UserDbStorage implements UserStorage {
     @Override
     @Transactional
     public void deleteUser(int id) {
-        jdbcTemplate.update(
-                "DELETE FROM users WHERE user_id = ?",
-                id
-        );
+        jdbcTemplate.update("DELETE FROM users WHERE user_id = ?", id);
     }
 
     @Override
     public Optional<User> getUserById(int id) {
-        List<User> users = jdbcTemplate.query(
-                "SELECT * FROM users WHERE user_id = ?",
-                userRowMapper,
-                id
-        );
-
+        List<User> users = jdbcTemplate.query("SELECT * FROM users WHERE user_id = ?", userRowMapper, id);
         if (users.isEmpty()) {
             return Optional.empty();
         }
-
-        User user = users.get(0);
+        User user = users.getFirst();
         loadFriends(user);
-
         return Optional.of(user);
     }
 
     @Override
     public List<User> getAllUsers() {
-        List<User> users = jdbcTemplate.query(
-                "SELECT * FROM users ORDER BY user_id",
-                userRowMapper
-        );
-
+        List<User> users = jdbcTemplate.query("SELECT * FROM users ORDER BY user_id", userRowMapper);
         users.forEach(this::loadFriends);
-
         return users;
     }
 
@@ -137,7 +104,6 @@ public class UserDbStorage implements UserStorage {
                 (rs, rowNum) -> rs.getInt("friend_id"),
                 user.getId()
         );
-
         user.getFriends().clear();
         user.getFriends().addAll(friendIds);
     }
@@ -146,93 +112,48 @@ public class UserDbStorage implements UserStorage {
     @Transactional
     public void addFriend(int userId, int friendId) {
         if (userId == friendId) {
-            throw new IllegalArgumentException(
-                    "Нельзя добавить самого себя в друзья"
-            );
+            throw new IllegalArgumentException("Нельзя добавить самого себя в друзья");
         }
 
         Integer exists = jdbcTemplate.queryForObject("""
-                        SELECT COUNT(*)
-                        FROM friendships
-                        WHERE user_id = ? AND friend_id = ?
+                        SELECT COUNT(*) FROM friendships WHERE user_id = ? AND friend_id = ?
                         """,
-                Integer.class,
-                userId,
-                friendId
+                Integer.class, userId, friendId
         );
 
         if (exists != null && exists > 0) {
             return;
         }
 
-        Integer reverseExists = jdbcTemplate.queryForObject("""
-                        SELECT COUNT(*)
-                        FROM friendships
-                        WHERE user_id = ? AND friend_id = ?
-                        """,
-                Integer.class,
-                friendId,
-                userId
-        );
-
-        if (reverseExists != null && reverseExists > 0) {
-            jdbcTemplate.update("""
-                            UPDATE friendships
-                            SET status_id = ?
-                            WHERE user_id = ? AND friend_id = ?
-                            """,
-                    CONFIRMED,
-                    friendId,
-                    userId
-            );
-
-            jdbcTemplate.update("""
-                            INSERT INTO friendships (user_id, friend_id, status_id)
-                            VALUES (?, ?, ?)
-                            """,
-                    userId,
-                    friendId,
-                    CONFIRMED
-            );
-        } else {
-            jdbcTemplate.update("""
-                            INSERT INTO friendships (user_id, friend_id, status_id)
-                            VALUES (?, ?, ?)
-                            """,
-                    userId,
-                    friendId,
-                    UNCONFIRMED
-            );
-        }
+        jdbcTemplate.update("INSERT INTO friendships (user_id, friend_id, status_id) VALUES (?, ?, ?)",
+                userId, friendId, CONFIRMED);
+        jdbcTemplate.update("INSERT INTO friendships (user_id, friend_id, status_id) VALUES (?, ?, ?)",
+                friendId, userId, CONFIRMED);
     }
 
     @Override
     @Transactional
     public void removeFriend(int userId, int friendId) {
+        // Удаляем в обе стороны
         jdbcTemplate.update("""
                         DELETE FROM friendships
                         WHERE (user_id = ? AND friend_id = ?)
                            OR (user_id = ? AND friend_id = ?)
                         """,
-                userId,
-                friendId,
-                friendId,
-                userId
+                userId, friendId, friendId, userId
         );
     }
 
     @Override
     public List<User> getFriends(int userId) {
         return jdbcTemplate.query("""
-                        SELECT DISTINCT u.*
+                        SELECT u.*
                         FROM users u
-                        JOIN friendships f
-                            ON (f.friend_id = u.user_id AND f.user_id = ?)
-                            OR (f.user_id = u.user_id AND f.friend_id = ?)
+                        JOIN friendships f ON u.user_id = f.friend_id
+                        WHERE f.user_id = ?
                         ORDER BY u.user_id
                         """,
                 userRowMapper,
-                userId,
                 userId
         );
     }
