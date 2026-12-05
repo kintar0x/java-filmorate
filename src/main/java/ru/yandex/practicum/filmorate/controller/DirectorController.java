@@ -28,4 +28,14 @@ public class DirectorController {
     public Director getDirectorById(@PathVariable int id) {
         return directorService.getDirectorById(id);
     }
+
+    @PutMapping
+    public Director updateDirector(@RequestBody Director director) {
+        return directorService.updateDirector(director);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteDirector(@PathVariable int id) {
+        directorService.deleteDirector(id);
+    }
 }

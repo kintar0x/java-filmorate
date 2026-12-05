@@ -124,51 +124,6 @@ public class FilmDbStorage implements FilmStorage {
         return films;
     }
 
-    @Override
-    public List<Film> searchFilms(String query, String by) {
-        if (query==null || query.trim().isEmpty()) {
-            return List.of();
-        }
-
-        String searchPattern = "%" + query.toLowerCase().trim() + "%";
-        List<Object> params = new ArrayList<>();
-
-        boolean searchByTitle = by != null && by.toLowerCase().contains("title");
-        boolean searchByDirector = by != null && by.toLowerCase().contains("director");
-
-        StringBuilder sql = new StringBuilder("""
-               SELECT f.*
-               FROM films AS f
-               LEFT JOIN film_directors AS fd ON f.film_id=fd.film_id
-               LEFT JOIN directors AS d ON fd.director_id=d.director_id
-               LEFT JOIN likes AS l ON l.film_id=f.film_id
-               WHERE 1=1
-               """);
-
-        if (searchByDirector && searchByTitle) {
-            sql.append(" AND (LOWER(f.name) LIKE ? OR LOWER(d.director_name) LIKE ?) ");
-            params.add(searchPattern);
-            params.add(searchPattern);
-        } else if (searchByTitle) {
-            sql.append(" AND (LOWER(f.name) LIKE ?) ");
-            params.add(searchPattern);
-        } else if (searchByDirector) {
-            sql.append(" AND (LOWER(d.director_name) LIKE ?) ");
-            params.add(searchPattern);
-        } else {
-            return List.of();
-        }
-
-        sql.append("""
-                GROUP BY f.film_id
-                ORDER BY COUNT (l.user_id) DESC, f.film_id
-                """);
-        List<Film> films = jdbcTemplate.query(sql.toString(),filmRowMapper,params.toArray());
-
-        films.forEach(this::loadRelatedData);
-
-        return films;
-    }
     private void loadRelatedData(Film film) {
         loadGenres(film);
         loadMpa(film);
@@ -290,6 +245,32 @@ public class FilmDbStorage implements FilmStorage {
                 LIMIT ?
                 """, filmRowMapper, count);
         films.forEach(this::loadRelatedData);
+        return films;
+    }
+
+    @Override
+    public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+        String orderBy;
+        if ("year".equalsIgnoreCase(sortBy)) {
+            orderBy = "ORDER BY f.release_date ASC";
+        } else {
+            orderBy = "ORDER BY COUNT(l.user_id) DESC, f.film_id";
+        }
+
+        String sql = String.format("""
+                SELECT f.*
+                FROM films f
+                JOIN film_directors fd ON f.film_id = fd.film_id
+                LEFT JOIN likes l ON l.film_id = f.film_id
+                WHERE fd.director_id = ?
+                GROUP BY f.film_id
+                %s
+                """, orderBy);
+
+        List<Film> films = jdbcTemplate.query(sql, filmRowMapper, directorId);
+
+        films.forEach(this::loadRelatedData);
+
         return films;
     }
 

@@ -23,6 +23,14 @@ public class DirectorService {
 
     public Director getDirectorById(int id) {
         return directorStorage.getDirectorById(id)
-                .orElseThrow(() -> new NotFoundException("Режиссер не найден"));
+                .orElseThrow(() -> new NotFoundException("Режиссер с id=" + id + " не найден"));
+    }
+
+    public Director updateDirector(Director director) {
+        return directorStorage.updateDirector(director);
+    }
+
+    public void deleteDirector(int id) {
+        directorStorage.deleteDirector(id);
     }
 }

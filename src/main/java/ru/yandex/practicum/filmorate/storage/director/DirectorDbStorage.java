@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Director;
 
 import java.sql.PreparedStatement;
@@ -47,5 +48,24 @@ public class DirectorDbStorage implements DirectorStorage {
     @Override
     public List<Director> getAllDirectors() {
         return jdbcTemplate.query("SELECT * FROM directors ORDER BY director_id", directorRowMapper);
+    }
+
+    @Override
+    public Director updateDirector(Director director) {
+        int updated = jdbcTemplate.update(
+                "UPDATE directors SET director_name = ? WHERE director_id = ?",
+                director.getName(), director.getId());
+        if (updated == 0) {
+            throw new NotFoundException("Режиссер с id=" + director.getId() + " не найден");
+        }
+        return director;
+    }
+
+    @Override
+    public void deleteDirector(int id) {
+        int deleted = jdbcTemplate.update("DELETE FROM directors WHERE director_id = ?", id);
+        if (deleted == 0) {
+            throw new NotFoundException("Режиссер с id=" + id + " не найден");
+        }
     }
 }
