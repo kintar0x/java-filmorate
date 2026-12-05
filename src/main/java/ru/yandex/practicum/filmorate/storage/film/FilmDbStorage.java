@@ -27,51 +27,79 @@ public class FilmDbStorage implements FilmStorage {
     private final FilmRowMapper filmRowMapper;
     private final GenreRowMapper genreRowMapper;
 
+
     @Override
     @Transactional
     public Film addFilm(Film film) {
         validateMpa(film);
         validateGenres(film);
+
         KeyHolder keyHolder = new GeneratedKeyHolder();
+
         jdbcTemplate.update(connection -> {
             PreparedStatement statement = connection.prepareStatement("""
                     INSERT INTO films (name, description, release_date, duration, mpa_id)
                     VALUES (?, ?, ?, ?, ?)
                     """, Statement.RETURN_GENERATED_KEYS);
+
             statement.setString(1, film.getName());
             statement.setString(2, film.getDescription());
             statement.setDate(3, Date.valueOf(film.getReleaseDate()));
             statement.setInt(4, film.getDuration());
             statement.setInt(5, film.getMpa().getId());
+
             return statement;
         }, keyHolder);
+
         Number key = keyHolder.getKey();
+
         if (key == null) {
-            throw new IllegalStateException("База данных не вернула id созданного фильма");
+            throw new IllegalStateException(
+                    "База данных не вернула id созданного фильма"
+            );
         }
+
         film.setId(key.intValue());
         saveGenres(film);
-        loadMpa(film);
-        return film;
+
+        return getFilmById(film.getId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Фильм с id=" + film.getId() + " не найден"
+                ));
     }
+
 
     @Override
     @Transactional
     public Film updateFilm(Film film) {
         validateMpa(film);
         validateGenres(film);
+
         int updated = jdbcTemplate.update("""
                         UPDATE films
                         SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ?
                         WHERE film_id = ?
-                        """, film.getName(), film.getDescription(), Date.valueOf(film.getReleaseDate()),
-                film.getDuration(), film.getMpa().getId(), film.getId());
+                        """,
+                film.getName(),
+                film.getDescription(),
+                Date.valueOf(film.getReleaseDate()),
+                film.getDuration(),
+                film.getMpa().getId(),
+                film.getId()
+        );
+
         if (updated == 0) {
-            throw new NotFoundException("Фильм с id=" + film.getId() + " не найден");
+            throw new NotFoundException(
+                    "Фильм с id=" + film.getId() + " не найден"
+            );
         }
+
         saveGenres(film);
-        loadMpa(film);
-        return film;
+
+        return getFilmById(film.getId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Фильм с id=" + film.getId() + " не найден"
+                ));
     }
 
     @Override
