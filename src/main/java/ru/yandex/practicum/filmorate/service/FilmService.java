@@ -65,6 +65,10 @@ public class FilmService {
         filmStorage.removeLike(filmId, userId);
     }
 
+    public List<Film> searchFilms(String query, String by) {
+        return filmStorage.searchFilms(query,by);
+    }
+
     public List<Film> getPopularFilms(int count) {
         if (count <= 0) {
             throw new ValidationException("Параметр count должен быть положительным числом");

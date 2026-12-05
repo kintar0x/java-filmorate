@@ -7,18 +7,17 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.Director;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
+import ru.yandex.practicum.filmorate.storage.director.DirectorRowMapper;
 import ru.yandex.practicum.filmorate.storage.genre.GenreRowMapper;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.util.List;
-import java.util.Optional;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.*;
 
 @Repository("filmDbStorage")
 @RequiredArgsConstructor
@@ -26,6 +25,7 @@ public class FilmDbStorage implements FilmStorage {
     private final JdbcTemplate jdbcTemplate;
     private final FilmRowMapper filmRowMapper;
     private final GenreRowMapper genreRowMapper;
+    private final DirectorRowMapper directorRowMapper;
 
     @Override
     @Transactional
@@ -52,6 +52,7 @@ public class FilmDbStorage implements FilmStorage {
         film.setId(key.intValue());
         saveGenres(film);
         loadMpa(film);
+        saveDirectors(film);
         return film;
     }
 
@@ -71,6 +72,7 @@ public class FilmDbStorage implements FilmStorage {
         }
         saveGenres(film);
         loadMpa(film);
+        saveDirectors(film);
         return film;
     }
 
@@ -84,6 +86,11 @@ public class FilmDbStorage implements FilmStorage {
 
         jdbcTemplate.update(
                 "DELETE FROM likes WHERE film_id = ?",
+                id
+        );
+
+        jdbcTemplate.update(
+                "DELETE FROM film_directors WHERE film_id = ?",
                 id
         );
 
@@ -117,9 +124,55 @@ public class FilmDbStorage implements FilmStorage {
         return films;
     }
 
+    @Override
+    public List<Film> searchFilms(String query, String by) {
+        if (query==null || query.trim().isEmpty()) {
+            return List.of();
+        }
+
+        String searchPattern = "%" + query.toLowerCase().trim() + "%";
+        List<Object> params = new ArrayList<>();
+
+        boolean searchByTitle = by != null && by.toLowerCase().contains("title");
+        boolean searchByDirector = by != null && by.toLowerCase().contains("director");
+
+        StringBuilder sql = new StringBuilder("""
+               SELECT f.*
+               FROM films AS f
+               LEFT JOIN film_directors AS fd ON f.film_id=fd.film_id
+               LEFT JOIN directors AS d ON fd.director_id=d.director_id
+               LEFT JOIN likes AS l ON l.film_id=f.film_id
+               WHERE 1=1
+               """);
+
+        if (searchByDirector && searchByTitle) {
+            sql.append(" AND (LOWER(f.name) LIKE ? OR LOWER(d.director_name) LIKE ?) ");
+            params.add(searchPattern);
+            params.add(searchPattern);
+        } else if (searchByTitle) {
+            sql.append(" AND (LOWER(f.name) LIKE ?) ");
+            params.add(searchPattern);
+        } else if (searchByDirector) {
+            sql.append(" AND (LOWER(d.director_name) LIKE ?) ");
+            params.add(searchPattern);
+        } else {
+            return List.of();
+        }
+
+        sql.append("""
+                GROUP BY f.film_id
+                ORDER BY COUNT (l.user_id) DESC, f.film_id
+                """);
+        List<Film> films = jdbcTemplate.query(sql.toString(),filmRowMapper,params.toArray());
+
+        films.forEach(this::loadRelatedData);
+
+        return films;
+    }
     private void loadRelatedData(Film film) {
         loadGenres(film);
         loadMpa(film);
+        loadDirectors(film);
     }
 
     private void validateMpa(Film film) {
@@ -186,6 +239,31 @@ public class FilmDbStorage implements FilmStorage {
         for (Integer genreId : genreIds) {
             jdbcTemplate.update("INSERT INTO film_genres (film_id, genre_id) VALUES (?, ?)",
                     film.getId(), genreId);
+        }
+    }
+
+    private void loadDirectors(Film film) {
+        List<Director> directors = jdbcTemplate.query("""
+            SELECT d.director_id, d.director_name
+            FROM directors d
+            JOIN film_directors fd ON fd.director_id = d.director_id
+            WHERE fd.film_id = ?
+            ORDER BY d.director_id
+            """, directorRowMapper, film.getId());
+
+        film.setDirectors(new LinkedHashSet<>(directors));
+    }
+
+    private void saveDirectors(Film film) {
+        jdbcTemplate.update("DELETE FROM film_directors WHERE film_id = ?", film.getId());
+
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            return;
+        }
+
+        for (Director director : film.getDirectors()) {
+            jdbcTemplate.update("INSERT INTO film_directors (film_id, director_id) VALUES (?, ?)",
+                    film.getId(), director.getId());
         }
     }
 
