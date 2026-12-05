@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
+import ru.yandex.practicum.filmorate.storage.director.DirectorRowMapper;
 import ru.yandex.practicum.filmorate.storage.genre.GenreRowMapper;
 
 import java.time.LocalDate;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @JdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
-@Import({FilmDbStorage.class, FilmRowMapper.class, GenreRowMapper.class})
+@Import({FilmDbStorage.class, FilmRowMapper.class, GenreRowMapper.class,  DirectorRowMapper.class})
 class FilmDbStorageTest {
 
     @Autowired
