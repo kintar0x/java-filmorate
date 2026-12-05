@@ -23,4 +23,6 @@ public interface FilmStorage {
     List<Film> getPopularFilms(int count);
 
     List<Film> getFilmsByDirector(int directorId, String sortBy);
+
+    List<Film> searchFilms(String query, String by);
 }

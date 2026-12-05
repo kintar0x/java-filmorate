@@ -250,4 +250,30 @@ class FilmDbStorageTest {
         Film loaded = filmStorage.getFilmById(created.getId()).orElseThrow();
         assertThat(loaded.getDirectors()).isEmpty();
     }
+
+    @Test
+    void shouldSearchFilmsByTitleAndDirector() {
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Нолан')");
+        int directorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Нолан'", Integer.class);
+        Director director = new Director(directorId, "Нолан");
+
+        Film filmByDirector = newFilm();
+        filmByDirector.setName("Начало");
+        filmByDirector.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+        filmStorage.addFilm(filmByDirector);
+
+        Film filmByTitle = newFilm();
+        filmByTitle.setName("Крадущийся тигр");
+        filmStorage.addFilm(filmByTitle);
+
+        List<Film> byTitle = filmStorage.searchFilms("крад", "title");
+        assertThat(byTitle)
+                .extracting(Film::getName)
+                .containsExactly("Крадущийся тигр");
+
+        List<Film> byDirector = filmStorage.searchFilms("нолан", "director");
+        assertThat(byDirector)
+                .extracting(Film::getName)
+                .containsExactly("Начало");
+    }
 }
