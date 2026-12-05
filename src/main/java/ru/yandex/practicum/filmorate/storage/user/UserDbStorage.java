@@ -19,7 +19,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserDbStorage implements UserStorage {
 
-    private static final int CONFIRMED = 2; // Оставляем один статус, так как дружба сразу взаимная
+    private static final int UNCONFIRMED = 1;
+    private static final int CONFIRMED = 2;
 
     private final JdbcTemplate jdbcTemplate;
     private final UserRowMapper userRowMapper;
@@ -111,45 +112,54 @@ public class UserDbStorage implements UserStorage {
             throw new IllegalArgumentException("Нельзя добавить самого себя в друзья");
         }
 
-        // Добавляем дружбу в обе стороны (взаимно)
-        if (friendshipExists(userId, friendId)) {
+        boolean forwardExists = friendshipExists(userId, friendId);
+        boolean reverseExists = friendshipExists(friendId, userId);
+
+        // Встречная заявка уже существует. Подтверждаем обе стороны.
+        if (reverseExists) {
             jdbcTemplate.update("""
-                    INSERT INTO friendships (user_id, friend_id, status_id)
-                    VALUES (?, ?, ?)
-                    """, userId, friendId, CONFIRMED);
+                    UPDATE friendships SET status_id = ? WHERE user_id = ? AND friend_id = ?
+                    """, CONFIRMED, friendId, userId);
+
+            if (forwardExists) {
+                jdbcTemplate.update("""
+                        UPDATE friendships SET status_id = ? WHERE user_id = ? AND friend_id = ?
+                        """, CONFIRMED, userId, friendId);
+            } else {
+                jdbcTemplate.update("""
+                        INSERT INTO friendships (user_id, friend_id, status_id) VALUES (?, ?, ?)
+                        """, userId, friendId, CONFIRMED);
+            }
+            return;
         }
 
-        if (friendshipExists(friendId, userId)) {
-            jdbcTemplate.update("""
-                    INSERT INTO friendships (user_id, friend_id, status_id)
-                    VALUES (?, ?, ?)
-                    """, friendId, userId, CONFIRMED);
+        // Заявка уже отправлена ранее.
+        if (forwardExists) {
+            return;
         }
+
+        // Создаём одностороннюю заявку.
+        jdbcTemplate.update("""
+                INSERT INTO friendships (user_id, friend_id, status_id) VALUES (?, ?, ?)
+                """, userId, friendId, UNCONFIRMED);
     }
 
     private boolean friendshipExists(int userId, int friendId) {
         Integer count = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*)
-                FROM friendships
-                WHERE user_id = ? AND friend_id = ?
-                """,
-                Integer.class, userId, friendId
-        );
-        return count == null || count <= 0;
+                SELECT COUNT(*) FROM friendships WHERE user_id = ? AND friend_id = ?
+                """, Integer.class, userId, friendId);
+        return count != null && count > 0;
     }
 
     @Override
     @Transactional
     public void removeFriend(int userId, int friendId) {
-        // Удаляем в обе стороны
-        jdbcTemplate.execute("PRAGMA foreign_keys = ON"); // Для H2, на всякий случай
+        // Удалили PRAGMA, теперь H2 не будет выдавать ошибку 500
         jdbcTemplate.update("""
                 DELETE FROM friendships
                 WHERE (user_id = ? AND friend_id = ?)
                    OR (user_id = ? AND friend_id = ?)
-                """,
-                userId, friendId, friendId, userId
-        );
+                """, userId, friendId, friendId, userId);
     }
 
     @Override
@@ -160,9 +170,7 @@ public class UserDbStorage implements UserStorage {
                 JOIN friendships f ON u.user_id = f.friend_id
                 WHERE f.user_id = ?
                 ORDER BY u.user_id
-                """,
-                userRowMapper, userId
-        );
+                """, userRowMapper, userId);
     }
 
     @Override
@@ -174,8 +182,6 @@ public class UserDbStorage implements UserStorage {
                 JOIN friendships f2 ON f2.friend_id = u.user_id
                 WHERE f1.user_id = ? AND f2.user_id = ?
                 ORDER BY u.user_id
-                """,
-                userRowMapper, userId, otherId
-        );
+                """, userRowMapper, userId, otherId);
     }
 }
