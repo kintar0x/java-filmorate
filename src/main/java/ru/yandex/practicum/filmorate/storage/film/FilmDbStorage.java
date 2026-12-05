@@ -237,11 +237,11 @@ public class FilmDbStorage implements FilmStorage {
                     JOIN similar_users su ON l.user_id = su.user_id
                     WHERE l.film_id NOT IN (SELECT film_id FROM target_likes)
                     GROUP BY l.film_id
-                    LIMIT ?
                 )
             SELECT f.* FROM films f
             JOIN film_scores fs ON f.film_id = fs.film_id
             ORDER BY fs.score DESC, f.film_id
+            LIMIT ?
             """;
 
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, userId, userId, count);
