@@ -6,7 +6,7 @@ import ru.yandex.practicum.filmorate.model.User;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Date;
+import java.util.HashSet;
 
 @Component
 public class UserRowMapper implements RowMapper<User> {
@@ -19,10 +19,10 @@ public class UserRowMapper implements RowMapper<User> {
         user.setLogin(rs.getString("login"));
         user.setName(rs.getString("name"));
 
-        Date birthday = rs.getDate("birthday");
-        if (birthday != null) {
-            user.setBirthday(birthday.toLocalDate());
+        if (rs.getDate("birthday") != null) {
+            user.setBirthday(rs.getDate("birthday").toLocalDate());
         }
+        user.setFriends(new HashSet<>());
         return user;
     }
 }

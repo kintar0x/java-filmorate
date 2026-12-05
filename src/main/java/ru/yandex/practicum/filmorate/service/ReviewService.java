@@ -39,7 +39,7 @@ public class ReviewService {
 
     @Transactional
     public Review updateReview(Review review) {
-        if (review.getReviewId() <= 0) {
+        if (review.getReviewId() == null || review.getReviewId() <= 0) {
             throw new ValidationException("Идентификатор отзыва должен быть положительным");
         }
         getReviewById(review.getReviewId());
