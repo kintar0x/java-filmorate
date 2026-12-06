@@ -85,22 +85,25 @@ class UserDbStorageTest {
         assertThat(userStorage.getUserById(first.getId())).isEmpty();
     }
 
+
     @Test
-    void shouldGetFriendsAsUsers() {
+    void shouldCreateOneWayFriendship() {
         User first = userStorage.createUser(newUser("first"));
         User second = userStorage.createUser(newUser("second"));
 
         userStorage.addFriend(first.getId(), second.getId());
-        userStorage.addFriend(second.getId(), first.getId());
 
-        List<User> friends = userStorage.getFriends(first.getId());
+        List<User> firstFriends = userStorage.getFriends(first.getId());
 
-        assertThat(friends)
+        assertThat(firstFriends)
                 .hasSize(1)
                 .extracting(User::getId)
                 .containsExactly(second.getId());
 
-        assertThat(friends.getFirst().getLogin()).isEqualTo("second");
+        List<User> secondFriends = userStorage.getFriends(second.getId());
+
+        assertThat(secondFriends)
+                .isEmpty();
     }
 
     @Test
