@@ -7,9 +7,11 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import ru.yandex.practicum.filmorate.model.Director;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
+import ru.yandex.practicum.filmorate.storage.director.DirectorRowMapper;
 import ru.yandex.practicum.filmorate.storage.genre.GenreRowMapper;
 
 import java.time.LocalDate;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @JdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
-@Import({FilmDbStorage.class, FilmRowMapper.class, GenreRowMapper.class})
+@Import({FilmDbStorage.class, FilmRowMapper.class, GenreRowMapper.class,  DirectorRowMapper.class})
 class FilmDbStorageTest {
 
     @Autowired
@@ -171,5 +173,107 @@ class FilmDbStorageTest {
         assertThat(popularFilms)
                 .extracting(Film::getName)
                 .containsExactly("Second Film", "Third Film");
+    }
+
+    @Test
+    void shouldAddAndUpdateDirectorsForFilm() {
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Михаил Пушкин')");
+        int directorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Михаил Пушкин'", Integer.class);
+
+        Film film = newFilm();
+        Director director = new Director(directorId, "Михаил Пушкин");
+        film.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+
+        Film created = filmStorage.addFilm(film);
+
+        Film loaded = filmStorage.getFilmById(created.getId()).orElseThrow();
+        assertThat(loaded.getDirectors())
+                .extracting(Director::getName)
+                .containsExactly("Михаил Пушкин");
+
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Квентин Тренбли')");
+        int newDirectorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Квентин Тренбли'", Integer.class);
+
+        loaded.setDirectors(new java.util.LinkedHashSet<>(List.of(new Director(newDirectorId, "Квентин Тренбли"))));
+        filmStorage.updateFilm(loaded);
+
+        Film updated = filmStorage.getFilmById(created.getId()).orElseThrow();
+        assertThat(updated.getDirectors())
+                .extracting(Director::getName)
+                .containsExactly("Квентин Тренбли");
+    }
+
+    @Test
+    void shouldGetFilmsByDirectorSortedByLikesAndYear() {
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Пушкин')");
+        int directorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Пушкин'", Integer.class);
+        Director director = new Director(directorId, "Пушкин");
+
+        Film film1 = newFilm();
+        film1.setName("Старый фильм");
+        film1.setReleaseDate(LocalDate.of(2000, 1, 1));
+        film1.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+        film1 = filmStorage.addFilm(film1);
+
+        Film film2 = newFilm();
+        film2.setName("Новый фильм");
+        film2.setReleaseDate(LocalDate.of(2020, 1, 1));
+        film2.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+        film2 = filmStorage.addFilm(film2);
+
+        List<Film> byYear = filmStorage.getFilmsByDirector(directorId, "year");
+        assertThat(byYear)
+                .extracting(Film::getName)
+                .containsExactly("Старый фильм", "Новый фильм");
+
+        int userId = createUser("fan");
+        filmStorage.addLike(film2.getId(), userId);
+
+        List<Film> byLikes = filmStorage.getFilmsByDirector(directorId, "likes");
+        assertThat(byLikes)
+                .extracting(Film::getName)
+                .containsExactly("Новый фильм", "Старый фильм");
+    }
+
+    @Test
+    void shouldKeepFilmAfterDirectorDeletion() {
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Пушкин')");
+        int directorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Пушкин'", Integer.class);
+        Director director = new Director(directorId, "Пушкин");
+
+        Film film = newFilm();
+        film.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+        Film created = filmStorage.addFilm(film);
+
+        jdbcTemplate.update("DELETE FROM directors WHERE director_id = ?", directorId);
+
+        Film loaded = filmStorage.getFilmById(created.getId()).orElseThrow();
+        assertThat(loaded.getDirectors()).isEmpty();
+    }
+
+    @Test
+    void shouldSearchFilmsByTitleAndDirector() {
+        jdbcTemplate.update("INSERT INTO directors (director_name) VALUES ('Нолан')");
+        int directorId = jdbcTemplate.queryForObject("SELECT director_id FROM directors WHERE director_name = 'Нолан'", Integer.class);
+        Director director = new Director(directorId, "Нолан");
+
+        Film filmByDirector = newFilm();
+        filmByDirector.setName("Начало");
+        filmByDirector.setDirectors(new java.util.LinkedHashSet<>(List.of(director)));
+        filmStorage.addFilm(filmByDirector);
+
+        Film filmByTitle = newFilm();
+        filmByTitle.setName("Крадущийся тигр");
+        filmStorage.addFilm(filmByTitle);
+
+        List<Film> byTitle = filmStorage.searchFilms("крад", "title");
+        assertThat(byTitle)
+                .extracting(Film::getName)
+                .containsExactly("Крадущийся тигр");
+
+        List<Film> byDirector = filmStorage.searchFilms("нолан", "director");
+        assertThat(byDirector)
+                .extracting(Film::getName)
+                .containsExactly("Начало");
     }
 }
