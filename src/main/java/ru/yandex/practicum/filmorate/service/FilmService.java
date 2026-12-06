@@ -80,4 +80,17 @@ public class FilmService {
         return filmStorage.searchFilms(query, by);
     }
 
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        userStorage.getUserById(userId)
+                .orElseThrow(() -> new NotFoundException(
+                        "Пользователь с id=" + userId + " не найден"
+                ));
+
+        userStorage.getUserById(friendId)
+                .orElseThrow(() -> new NotFoundException(
+                        "Пользователь с id=" + friendId + " не найден"
+                ));
+
+        return filmStorage.getCommonFilms(userId, friendId);
+    }
 }
