@@ -276,4 +276,89 @@ class FilmDbStorageTest {
                 .extracting(Film::getName)
                 .containsExactly("Начало");
     }
+
+    @Test
+    void shouldReturnFilmLikedByBothUsers() {
+        int firstUserId = createUser("first");
+        int secondUserId = createUser("second");
+
+        Film film = filmStorage.addFilm(newFilm());
+
+        filmStorage.addLike(film.getId(), firstUserId);
+        filmStorage.addLike(film.getId(), secondUserId);
+
+        List<Film> commonFilms = filmStorage.getCommonFilms(firstUserId, secondUserId);
+
+        assertThat(commonFilms)
+                .extracting(Film::getId)
+                .containsExactly(film.getId());
+    }
+
+    @Test
+    void shouldNotReturnFilmLikedByOnlyOneUser() {
+        int firstUserId = createUser("first");
+        int secondUserId = createUser("second");
+
+        Film film = filmStorage.addFilm(newFilm());
+
+        filmStorage.addLike(film.getId(), firstUserId);
+
+        List<Film> commonFilms = filmStorage.getCommonFilms(firstUserId, secondUserId);
+
+        assertThat(commonFilms).isEmpty();
+    }
+
+    @Test
+    void shouldSortCommonFilmsByPopularity() {
+        int firstUserId = createUser("first");
+        int secondUserId = createUser("second");
+        int thirdUserId = createUser("third");
+        int fourthUserId = createUser("fourth");
+
+        Film lessPopularFilm = filmStorage.addFilm(newFilm());
+        Film morePopularFilm = filmStorage.addFilm(newFilm());
+        Film leastPopularFilm = filmStorage.addFilm(newFilm());
+
+        // Первый и второй пользователи лайкают все три фильма
+        filmStorage.addLike(lessPopularFilm.getId(), firstUserId);
+        filmStorage.addLike(lessPopularFilm.getId(), secondUserId);
+
+        filmStorage.addLike(morePopularFilm.getId(), firstUserId);
+        filmStorage.addLike(morePopularFilm.getId(), secondUserId);
+
+        filmStorage.addLike(leastPopularFilm.getId(), firstUserId);
+        filmStorage.addLike(leastPopularFilm.getId(), secondUserId);
+
+        // Дополнительные лайки повышают популярность отдельных фильмов
+        filmStorage.addLike(lessPopularFilm.getId(), thirdUserId);
+
+        filmStorage.addLike(morePopularFilm.getId(), thirdUserId);
+        filmStorage.addLike(morePopularFilm.getId(), fourthUserId);
+
+        List<Film> commonFilms = filmStorage.getCommonFilms(firstUserId, secondUserId);
+
+        assertThat(commonFilms)
+                .extracting(Film::getId)
+                .containsExactly(
+                        morePopularFilm.getId(),
+                        lessPopularFilm.getId(),
+                        leastPopularFilm.getId()
+                );
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenUsersHaveNoCommonFilms() {
+        int firstUserId = createUser("first");
+        int secondUserId = createUser("second");
+
+        Film firstFilm = filmStorage.addFilm(newFilm());
+        Film secondFilm = filmStorage.addFilm(newFilm());
+
+        filmStorage.addLike(firstFilm.getId(), firstUserId);
+        filmStorage.addLike(secondFilm.getId(), secondUserId);
+
+        List<Film> commonFilms = filmStorage.getCommonFilms(firstUserId, secondUserId);
+
+        assertThat(commonFilms).isEmpty();
+    }
 }

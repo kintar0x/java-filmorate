@@ -345,4 +345,23 @@ public class FilmDbStorage implements FilmStorage {
         films.forEach(this::loadRelatedData);
         return films;
     }
+
+    @Override
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        List<Film> films = jdbcTemplate.query("""
+            SELECT f.*
+            FROM films f
+            JOIN likes l1 ON f.film_id = l1.film_id
+            JOIN likes l2 ON f.film_id = l2.film_id
+            LEFT JOIN likes l ON f.film_id = l.film_id
+            WHERE l1.user_id = ?
+              AND l2.user_id = ?
+            GROUP BY f.film_id
+            ORDER BY COUNT(l.user_id) DESC, f.film_id
+            """, filmRowMapper, userId, friendId);
+
+        films.forEach(this::loadRelatedData);
+
+        return films;
+    }
 }
