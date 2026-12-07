@@ -349,6 +349,7 @@ public class FilmDbStorage implements FilmStorage {
 
         return films;
     }
+
     @Override
     public List<Film> getRecommendedFilms(int userId, int count) {
         String sql = """
