@@ -164,7 +164,9 @@ class FilmDbStorageTest {
         filmStorage.addLike(secondFilm.getId(), secondUser);
         filmStorage.addLike(thirdFilm.getId(), thirdUser);
 
-        List<Film> popularFilms = filmStorage.getPopularFilms(2);
+        filmStorage.getPopularFilms(2, null, null);
+
+        List<Film> popularFilms = filmStorage.getPopularFilms(2, null, null);
 
         assertThat(popularFilms)
                 .extracting(Film::getId)
@@ -360,5 +362,80 @@ class FilmDbStorageTest {
         List<Film> commonFilms = filmStorage.getCommonFilms(firstUserId, secondUserId);
 
         assertThat(commonFilms).isEmpty();
+    }
+
+
+    @Test
+    void shouldGetPopularFilmsByGenre() {
+        Film comedyFilm = filmStorage.addFilm(newFilm());
+
+        Film dramaFilm = newFilm();
+        dramaFilm.setName("Drama Film");
+        dramaFilm.setGenres(List.of(new Genre(2, "Драма")));
+        dramaFilm = filmStorage.addFilm(dramaFilm);
+
+        int userId = createUser("genreFan");
+
+        filmStorage.addLike(comedyFilm.getId(), userId);
+        filmStorage.addLike(dramaFilm.getId(), userId);
+
+        List<Film> films = filmStorage.getPopularFilms(10, 1, null);
+
+        assertThat(films)
+                .extracting(Film::getId)
+                .containsExactly(comedyFilm.getId());
+    }
+
+
+    @Test
+    void shouldGetPopularFilmsByYear() {
+        Film oldFilm = filmStorage.addFilm(newFilm());
+
+        Film newFilm = newFilm();
+        newFilm.setName("New Film");
+        newFilm.setReleaseDate(LocalDate.of(2020, 1, 1));
+        newFilm = filmStorage.addFilm(newFilm);
+
+        int userId = createUser("yearFan");
+
+        filmStorage.addLike(oldFilm.getId(), userId);
+        filmStorage.addLike(newFilm.getId(), userId);
+
+        List<Film> films = filmStorage.getPopularFilms(10, null, 2020);
+
+        assertThat(films)
+                .extracting(Film::getId)
+                .containsExactly(newFilm.getId());
+    }
+
+
+    @Test
+    void shouldGetPopularFilmsByGenreAndYear() {
+        Film matchingFilm = newFilm();
+        matchingFilm.setReleaseDate(LocalDate.of(2020, 1, 1));
+        matchingFilm = filmStorage.addFilm(matchingFilm);
+
+        Film wrongGenreFilm = newFilm();
+        wrongGenreFilm.setName("Drama Film");
+        wrongGenreFilm.setReleaseDate(LocalDate.of(2020, 1, 1));
+        wrongGenreFilm.setGenres(List.of(new Genre(2, "Драма")));
+        wrongGenreFilm = filmStorage.addFilm(wrongGenreFilm);
+
+        Film wrongYearFilm = newFilm();
+        wrongYearFilm.setName("Old Comedy");
+        wrongYearFilm.setReleaseDate(LocalDate.of(2000, 1, 1));
+        wrongYearFilm = filmStorage.addFilm(wrongYearFilm);
+
+        int userId = createUser("combinedFan");
+
+        filmStorage.addLike(matchingFilm.getId(), userId);
+        filmStorage.addLike(wrongGenreFilm.getId(), userId);
+        filmStorage.addLike(wrongYearFilm.getId(), userId);
+
+        List<Film> films = filmStorage.getPopularFilms(10, 1, 2020);
+
+        assertThat(films)
+                .extracting(Film::getId)
+                .containsExactly(matchingFilm.getId());
     }
 }
