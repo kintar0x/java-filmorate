@@ -78,4 +78,45 @@ class UserControllerTest {
     void deleteUser_shouldReturn404ForMissing() throws Exception {
         mockMvc.perform(delete("/users/999")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void getRecommendedFilms_forMissingUser_returns404() throws Exception {
+        mockMvc.perform(get("/users/999/recommendations"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getRecommendedFilms_invalidCount_returns400() throws Exception {
+        User user = new User();
+        user.setEmail("belyash@mail.com");
+        user.setLogin("belyash");
+        user.setBirthday(LocalDate.of(1990, 1, 1));
+        String response = mockMvc.perform(post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(user)))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        User createdUser = objectMapper.readValue(response, User.class);
+        mockMvc.perform(get("/users/" + createdUser.getId() + "/recommendations?count=0"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getRecommendedFilms_noLikes_returnsEmpty() throws Exception {
+        User user = new User();
+        user.setEmail("belyash@mail.com");
+        user.setLogin("belyash");
+        user.setBirthday(LocalDate.of(1990, 1, 1));
+        String response = mockMvc.perform(post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(user)))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        User createdUser = objectMapper.readValue(response, User.class);
+        mockMvc.perform(get("/users/" + createdUser.getId() + "/recommendations"))
+            .andExpect(status().isOk())
+            .andExpect(content().json("[]"));
+    }
 }
