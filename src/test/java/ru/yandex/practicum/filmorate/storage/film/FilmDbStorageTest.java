@@ -364,6 +364,48 @@ class FilmDbStorageTest {
         assertThat(commonFilms).isEmpty();
     }
 
+    @Test
+    void shouldReturnEmptyIfNoLikes() {
+        int userId = createUser("emptyUser");
+
+        List<Film> recommendations = filmStorage.getRecommendedFilms(userId, 10);
+
+        assertThat(recommendations).isEmpty();
+    }
+
+    @Test
+    void shouldReturnEmptyIfNoOverlap() {
+        Film film1 = filmStorage.addFilm(newFilm());
+        Film film2 = filmStorage.addFilm(newFilm());
+        film2.setName("Other Film");
+        int user1 = createUser("user1");
+        int user2 = createUser("user2");
+        filmStorage.addLike(film1.getId(), user1);
+        filmStorage.addLike(film2.getId(), user2);
+
+        List<Film> recommendations = filmStorage.getRecommendedFilms(user1, 10);
+
+        assertThat(recommendations).isEmpty();
+    }
+
+    @Test
+    void shouldReturnRecommendationsIfOverlap() {
+        Film targetFilm = filmStorage.addFilm(newFilm());
+        Film recommendedFilm = newFilm();
+        recommendedFilm.setName("Супер фильм");
+        recommendedFilm = filmStorage.addFilm(recommendedFilm);
+        int targetUser = createUser("Вася");
+        int similarUser = createUser("Петя");
+        filmStorage.addLike(targetFilm.getId(), targetUser);
+        filmStorage.addLike(targetFilm.getId(), similarUser);
+        filmStorage.addLike(recommendedFilm.getId(), similarUser);
+
+        List<Film> recommendations = filmStorage.getRecommendedFilms(targetUser, 10);
+
+        assertThat(recommendations).extracting(Film::getId).containsExactly(recommendedFilm.getId());
+        assertThat(recommendations).extracting(Film::getName).containsExactly("Супер фильм");
+    }
+
 
     @Test
     void shouldGetPopularFilmsByGenre() {

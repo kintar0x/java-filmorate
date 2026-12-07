@@ -107,21 +107,6 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public void deleteFilm(int id) {
-        jdbcTemplate.update(
-                "DELETE FROM film_genres WHERE film_id = ?",
-                id
-        );
-
-        jdbcTemplate.update(
-                "DELETE FROM likes WHERE film_id = ?",
-                id
-        );
-
-        jdbcTemplate.update(
-                "DELETE FROM film_directors WHERE film_id = ?",
-                id
-        );
-
         int deletedRows = jdbcTemplate.update(
                 "DELETE FROM films WHERE film_id = ?",
                 id
@@ -395,6 +380,40 @@ public class FilmDbStorage implements FilmStorage {
 
         films.forEach(this::loadRelatedData);
 
+        return films;
+    }
+
+    @Override
+    public List<Film> getRecommendedFilms(int userId, int count) {
+        String sql = """
+            WITH
+                -- Лайки юзера
+                target_likes AS (
+                    SELECT film_id FROM likes WHERE user_id = ?
+                ),
+                -- юзеры с общими лайками
+                similar_users AS (
+                    SELECT DISTINCT l.user_id
+                    FROM likes l
+                    JOIN target_likes tl ON l.film_id = tl.film_id
+                    WHERE l.user_id != ?
+                ),
+                -- количество пересечений лайков по юзерам
+                film_scores AS (
+                    SELECT l.film_id, COUNT(*) as score
+                    FROM likes l
+                    JOIN similar_users su ON l.user_id = su.user_id
+                    WHERE l.film_id NOT IN (SELECT film_id FROM target_likes)
+                    GROUP BY l.film_id
+                )
+            SELECT f.* FROM films f
+            JOIN film_scores fs ON f.film_id = fs.film_id
+            ORDER BY fs.score DESC, f.film_id
+            LIMIT ?
+            """;
+
+        List<Film> films = jdbcTemplate.query(sql, filmRowMapper, userId, userId, count);
+        films.forEach(this::loadRelatedData);
         return films;
     }
 }
