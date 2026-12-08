@@ -51,7 +51,7 @@ public class FeedDbStorage implements FeedStorage {
                 SELECT event_id, user_id, type AS event_type, operation, entity_id, timestamp
                 FROM events
                 WHERE user_id = ?
-                ORDER BY timestamp DESC
+                ORDER BY timestamp ASC
                 """,
             feedEventRowMapper,
             userId

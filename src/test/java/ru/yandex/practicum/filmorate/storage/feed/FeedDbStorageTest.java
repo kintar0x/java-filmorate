@@ -92,9 +92,9 @@ class FeedDbStorageTest {
         List<FeedEvent> feed = feedStorage.getEvents(user.getId());
 
         assertThat(feed).hasSize(3);
-        assertThat(feed.get(0).getTimestamp()).isEqualTo(3000L);
+        assertThat(feed.get(0).getTimestamp()).isEqualTo(1000L);
         assertThat(feed.get(1).getTimestamp()).isEqualTo(2000L);
-        assertThat(feed.get(2).getTimestamp()).isEqualTo(1000L);
+        assertThat(feed.get(2).getTimestamp()).isEqualTo(3000L);
     }
 
     private User newUser(String login) {

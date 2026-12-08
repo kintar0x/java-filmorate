@@ -175,8 +175,8 @@ class UserControllerTest {
 
         List<FeedEvent> events = getFeed(user.getId());
         assertThat(events).hasSize(2);
-        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.REMOVE);
-        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.REMOVE);
     }
 
     @Test
@@ -204,8 +204,8 @@ class UserControllerTest {
 
         List<FeedEvent> events = getFeed(user.getId());
         assertThat(events).hasSize(2);
-        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.REMOVE);
-        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.REMOVE);
     }
 
     @Test
@@ -259,8 +259,8 @@ class UserControllerTest {
 
         List<FeedEvent> events = getFeed(user.getId());
         assertThat(events).hasSize(2);
-        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.UPDATE);
-        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.UPDATE);
     }
 
     @Test
@@ -284,8 +284,8 @@ class UserControllerTest {
 
         List<FeedEvent> events = getFeed(user.getId());
         assertThat(events).hasSize(2);
-        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.REMOVE);
-        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(0).getOperation()).isEqualTo(OperationType.ADD);
+        assertThat(events.get(1).getOperation()).isEqualTo(OperationType.REMOVE);
     }
 
     private List<FeedEvent> getFeed(int userId) throws Exception {
