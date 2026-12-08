@@ -6,10 +6,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.EventType;
 import ru.yandex.practicum.filmorate.model.FeedEvent;
 import ru.yandex.practicum.filmorate.model.OperationType;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -22,6 +24,7 @@ import java.util.List;
 public class UserService {
 
     private final UserStorage userStorage;
+    private final FilmStorage filmStorage;
     private final FeedStorage feedStorage;
 
     public User createUser(User user) {
@@ -96,4 +99,12 @@ public class UserService {
         return userStorage.getFriends(userId);
     }
 
+    public List<Film> getRecommendedFilms(int userId, int count) {
+        if (count <= 0) {
+            throw new ValidationException("Параметр count должен быть положительным числом");
+        }
+        userStorage.getUserById(userId)
+            .orElseThrow(() -> new NotFoundException("Пользователь с id=" + userId + " не найден"));
+        return filmStorage.getRecommendedFilms(userId, count);
+    }
 }

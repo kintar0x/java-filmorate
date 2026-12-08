@@ -107,21 +107,6 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public void deleteFilm(int id) {
-        jdbcTemplate.update(
-                "DELETE FROM film_genres WHERE film_id = ?",
-                id
-        );
-
-        jdbcTemplate.update(
-                "DELETE FROM likes WHERE film_id = ?",
-                id
-        );
-
-        jdbcTemplate.update(
-                "DELETE FROM film_directors WHERE film_id = ?",
-                id
-        );
-
         int deletedRows = jdbcTemplate.update(
                 "DELETE FROM films WHERE film_id = ?",
                 id
@@ -342,6 +327,59 @@ public class FilmDbStorage implements FilmStorage {
                 ORDER BY COUNT (l.user_id) DESC, f.film_id
                 """);
         List<Film> films = jdbcTemplate.query(sql.toString(), filmRowMapper, params.toArray());
+        films.forEach(this::loadRelatedData);
+        return films;
+    }
+
+    @Override
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        List<Film> films = jdbcTemplate.query("""
+            SELECT f.*
+            FROM films f
+            JOIN likes l1 ON f.film_id = l1.film_id
+            JOIN likes l2 ON f.film_id = l2.film_id
+            LEFT JOIN likes l ON f.film_id = l.film_id
+            WHERE l1.user_id = ?
+              AND l2.user_id = ?
+            GROUP BY f.film_id
+            ORDER BY COUNT(l.user_id) DESC, f.film_id
+            """, filmRowMapper, userId, friendId);
+
+        films.forEach(this::loadRelatedData);
+
+        return films;
+    }
+
+    @Override
+    public List<Film> getRecommendedFilms(int userId, int count) {
+        String sql = """
+            WITH
+                -- Лайки юзера
+                target_likes AS (
+                    SELECT film_id FROM likes WHERE user_id = ?
+                ),
+                -- юзеры с общими лайками
+                similar_users AS (
+                    SELECT DISTINCT l.user_id
+                    FROM likes l
+                    JOIN target_likes tl ON l.film_id = tl.film_id
+                    WHERE l.user_id != ?
+                ),
+                -- количество пересечений лайков по юзерам
+                film_scores AS (
+                    SELECT l.film_id, COUNT(*) as score
+                    FROM likes l
+                    JOIN similar_users su ON l.user_id = su.user_id
+                    WHERE l.film_id NOT IN (SELECT film_id FROM target_likes)
+                    GROUP BY l.film_id
+                )
+            SELECT f.* FROM films f
+            JOIN film_scores fs ON f.film_id = fs.film_id
+            ORDER BY fs.score DESC, f.film_id
+            LIMIT ?
+            """;
+
+        List<Film> films = jdbcTemplate.query(sql, filmRowMapper, userId, userId, count);
         films.forEach(this::loadRelatedData);
         return films;
     }
