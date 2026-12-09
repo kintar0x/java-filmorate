@@ -296,6 +296,16 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM directors WHERE director_id = ?",
+                Integer.class,
+                directorId
+        );
+        if (count == null || count == 0) {
+            throw new NotFoundException("Режиссер с id=" + directorId + " не найден");
+        }
+
         String orderBy;
         if ("year".equalsIgnoreCase(sortBy)) {
             orderBy = "ORDER BY f.release_date ASC";
