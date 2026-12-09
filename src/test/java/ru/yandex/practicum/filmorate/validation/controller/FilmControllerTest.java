@@ -71,4 +71,41 @@ class FilmControllerTest {
     void deleteFilm_shouldReturn404ForMissing() throws Exception {
         mockMvc.perform(delete("/films/999")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void getPopularFilms_shouldReturnOkWithoutFilters() throws Exception {
+        mockMvc.perform(get("/films/popular"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void getPopularFilms_shouldAcceptCountParameter() throws Exception {
+        mockMvc.perform(get("/films/popular")
+                        .param("count", "5"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getPopularFilms_shouldAcceptGenreIdParameter() throws Exception {
+        mockMvc.perform(get("/films/popular")
+                        .param("genreId", "1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getPopularFilms_shouldAcceptYearParameter() throws Exception {
+        mockMvc.perform(get("/films/popular")
+                        .param("year", "2026"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getPopularFilms_shouldAcceptAllParameters() throws Exception {
+        mockMvc.perform(get("/films/popular")
+                        .param("count", "5")
+                        .param("genreId", "1")
+                        .param("year", "2026"))
+                .andExpect(status().isOk());
+    }
 }

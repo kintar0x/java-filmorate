@@ -65,11 +65,12 @@ public class FilmService {
         filmStorage.removeLike(filmId, userId);
     }
 
-    public List<Film> getPopularFilms(int count) {
+    public List<Film> getPopularFilms(int count, Integer genreId, Integer year) {
         if (count <= 0) {
             throw new ValidationException("Параметр count должен быть положительным числом");
         }
-        return filmStorage.getPopularFilms(count);
+
+        return filmStorage.getPopularFilms(count, genreId, year);
     }
 
     public List<Film> getFilmsByDirector(int directorId, String sortBy) {

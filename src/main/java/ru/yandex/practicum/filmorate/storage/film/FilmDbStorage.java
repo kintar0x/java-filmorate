@@ -247,16 +247,49 @@ public class FilmDbStorage implements FilmStorage {
         jdbcTemplate.update("DELETE FROM likes WHERE film_id = ? AND user_id = ?", filmId, userId);
     }
 
+
     @Override
-    public List<Film> getPopularFilms(int count) {
-        List<Film> films = jdbcTemplate.query("""
-                SELECT f.*
-                FROM films f
-                LEFT JOIN likes l ON l.film_id = f.film_id
-                GROUP BY f.film_id
-                ORDER BY COUNT(l.user_id) DESC, f.film_id
-                LIMIT ?
-                """, filmRowMapper, count);
+    public List<Film> getPopularFilms(int count, Integer genreId, Integer year) {
+        StringBuilder sql = new StringBuilder("""
+            SELECT f.*
+            FROM films f
+            LEFT JOIN likes l ON l.film_id = f.film_id
+            WHERE 1 = 1
+            """);
+
+        List<Object> params = new ArrayList<>();
+
+        if (genreId != null) {
+            sql.append("""
+                AND EXISTS (
+                    SELECT 1
+                    FROM film_genres fg
+                    WHERE fg.film_id = f.film_id
+                      AND fg.genre_id = ?
+                )
+                """);
+            params.add(genreId);
+        }
+
+        if (year != null) {
+            sql.append(" AND EXTRACT(YEAR FROM f.release_date) = ? ");
+            params.add(year);
+        }
+
+        sql.append("""
+            GROUP BY f.film_id
+            ORDER BY COUNT(l.user_id) DESC, f.film_id
+            LIMIT ?
+            """);
+
+        params.add(count);
+
+        List<Film> films = jdbcTemplate.query(
+                sql.toString(),
+                filmRowMapper,
+                params.toArray()
+        );
+
         films.forEach(this::loadRelatedData);
         return films;
     }
