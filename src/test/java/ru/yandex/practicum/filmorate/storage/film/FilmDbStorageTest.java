@@ -406,7 +406,6 @@ class FilmDbStorageTest {
         assertThat(recommendations).extracting(Film::getName).containsExactly("Супер фильм");
     }
 
-
     @Test
     void shouldGetPopularFilmsByGenre() {
         Film comedyFilm = filmStorage.addFilm(newFilm());
