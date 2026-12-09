@@ -7,9 +7,14 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.FeedEvent;
+import ru.yandex.practicum.filmorate.model.OperationType;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
+import java.time.Instant;
 import java.util.List;
 
 @Slf4j
@@ -18,13 +23,16 @@ public class FilmService {
 
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
+    private final FeedStorage feedStorage;
 
     public FilmService(
             @Qualifier("filmDbStorage") FilmStorage filmStorage,
-            @Qualifier("userDbStorage") UserStorage userStorage
+            @Qualifier("userDbStorage") UserStorage userStorage,
+            @Qualifier("feedDbStorage") FeedStorage feedStorage
     ) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
+        this.feedStorage = feedStorage;
     }
 
     public Film addFilm(Film film) {
@@ -55,6 +63,13 @@ public class FilmService {
         userStorage.getUserById(userId)
                 .orElseThrow(() -> new NotFoundException("Пользователь с id=" + userId + " не найден"));
         filmStorage.addLike(filmId, userId);
+        FeedEvent event = new FeedEvent();
+        event.setEventType(EventType.LIKE);
+        event.setOperation(OperationType.ADD);
+        event.setUserId(userId);
+        event.setEntityId(filmId);
+        event.setTimestamp(Instant.now().toEpochMilli());
+        feedStorage.addEvent(event);
     }
 
     @Transactional
@@ -62,6 +77,13 @@ public class FilmService {
         getFilmById(filmId);
         userStorage.getUserById(userId)
                 .orElseThrow(() -> new NotFoundException("Пользователь с id=" + userId + " не найден"));
+        FeedEvent event = new FeedEvent();
+        event.setEventType(EventType.LIKE);
+        event.setOperation(OperationType.REMOVE);
+        event.setUserId(userId);
+        event.setEntityId(filmId);
+        event.setTimestamp(Instant.now().toEpochMilli());
+        feedStorage.addEvent(event);
         filmStorage.removeLike(filmId, userId);
     }
 

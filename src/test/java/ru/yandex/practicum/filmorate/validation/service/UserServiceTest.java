@@ -9,6 +9,7 @@ import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.Optional;
@@ -21,6 +22,8 @@ import static org.mockito.Mockito.when;
 class UserServiceTest {
     @Mock
     private UserStorage userStorage;
+    @Mock
+    private FeedStorage feedStorage;
     @InjectMocks
     private UserService userService;
 

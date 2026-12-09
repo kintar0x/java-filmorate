@@ -1,40 +1,45 @@
 package ru.yandex.practicum.filmorate.service;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.FeedEvent;
+import ru.yandex.practicum.filmorate.model.OperationType;
 import ru.yandex.practicum.filmorate.model.Review;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.review.ReviewStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewService {
 
     private final ReviewStorage reviewStorage;
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
-
-    public ReviewService(
-            @Qualifier("reviewDbStorage") ReviewStorage reviewStorage,
-            @Qualifier("filmDbStorage") FilmStorage filmStorage,
-            @Qualifier("userDbStorage") UserStorage userStorage
-    ) {
-        this.reviewStorage = reviewStorage;
-        this.filmStorage = filmStorage;
-        this.userStorage = userStorage;
-    }
+    private final FeedStorage feedStorage;
 
     @Transactional
     public Review addReview(Review review) {
         validateReviewReferences(review);
         review.setReviewId(0);
         review.setUseful(0);
-        return reviewStorage.addReview(review);
+        Review saved = reviewStorage.addReview(review);
+        FeedEvent event = new FeedEvent();
+        event.setEventType(EventType.REVIEW);
+        event.setOperation(OperationType.ADD);
+        event.setUserId(review.getUserId());
+        event.setEntityId(saved.getReviewId());
+        event.setTimestamp(Instant.now().toEpochMilli());
+        feedStorage.addEvent(event);
+        return saved;
     }
 
     @Transactional
@@ -44,12 +49,27 @@ public class ReviewService {
         }
         getReviewById(review.getReviewId());
         validateReviewReferences(review);
-        return reviewStorage.updateReview(review);
+        Review updated = reviewStorage.updateReview(review);
+        FeedEvent event = new FeedEvent();
+        event.setEventType(EventType.REVIEW);
+        event.setOperation(OperationType.UPDATE);
+        event.setUserId(review.getUserId());
+        event.setEntityId(review.getReviewId());
+        event.setTimestamp(Instant.now().toEpochMilli());
+        feedStorage.addEvent(event);
+        return updated;
     }
 
     @Transactional
     public void deleteReview(int reviewId) {
-        getReviewById(reviewId);
+        Review review = getReviewById(reviewId);
+        FeedEvent event = new FeedEvent();
+        event.setEventType(EventType.REVIEW);
+        event.setOperation(OperationType.REMOVE);
+        event.setUserId(review.getUserId());
+        event.setEntityId(reviewId);
+        event.setTimestamp(Instant.now().toEpochMilli());
+        feedStorage.addEvent(event);
         reviewStorage.deleteReview(reviewId);
     }
 
