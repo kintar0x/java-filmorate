@@ -53,19 +53,26 @@ public class ReviewDbStorage implements ReviewStorage {
         return review;
     }
 
+
     @Override
     @Transactional
     public Review updateReview(Review review) {
         int updated = jdbcTemplate.update("""
                         UPDATE reviews
-                        SET content = ?, is_positive = ?, user_id = ?, film_id = ?
+                        SET content = ?, is_positive = ?
                         WHERE review_id = ?
-                        """, review.getContent(), review.isPositive(), review.getUserId(),
-                review.getFilmId(), review.getReviewId());
+                        """,
+                review.getContent(),
+                review.isPositive(),
+                review.getReviewId()
+        );
 
         if (updated == 0) {
-            throw new NotFoundException("Отзыв с id=" + review.getReviewId() + " не найден");
+            throw new NotFoundException(
+                    "Отзыв с id=" + review.getReviewId() + " не найден"
+            );
         }
+
         return getReviewById(review.getReviewId()).orElseThrow();
     }
 
