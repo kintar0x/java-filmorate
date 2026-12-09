@@ -42,23 +42,36 @@ public class ReviewService {
         return saved;
     }
 
+
     @Transactional
     public Review updateReview(Review review) {
         if (review.getReviewId() == null || review.getReviewId() <= 0) {
-            throw new ValidationException("Идентификатор отзыва должен быть положительным");
+            throw new ValidationException(
+                    "Идентификатор отзыва должен быть положительным"
+            );
         }
-        getReviewById(review.getReviewId());
+
+        Review existingReview = getReviewById(review.getReviewId());
+
+        review.setUserId(existingReview.getUserId());
+        review.setFilmId(existingReview.getFilmId());
+
         validateReviewReferences(review);
+
         Review updated = reviewStorage.updateReview(review);
+
         FeedEvent event = new FeedEvent();
         event.setEventType(EventType.REVIEW);
         event.setOperation(OperationType.UPDATE);
-        event.setUserId(review.getUserId());
+        event.setUserId(existingReview.getUserId());
         event.setEntityId(review.getReviewId());
         event.setTimestamp(Instant.now().toEpochMilli());
+
         feedStorage.addEvent(event);
+
         return updated;
     }
+
 
     @Transactional
     public void deleteReview(int reviewId) {
