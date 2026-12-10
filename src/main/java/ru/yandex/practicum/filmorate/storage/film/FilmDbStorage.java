@@ -37,9 +37,9 @@ public class FilmDbStorage implements FilmStorage {
 
         jdbcTemplate.update(connection -> {
             PreparedStatement statement = connection.prepareStatement("""
-                    INSERT INTO films (name, description, release_date, duration, mpa_id)
-                    VALUES (?, ?, ?, ?, ?)
-                    """, Statement.RETURN_GENERATED_KEYS);
+                INSERT INTO films (name, description, release_date, duration, mpa_id)
+                VALUES (?, ?, ?, ?, ?)
+                """, Statement.RETURN_GENERATED_KEYS);
 
             statement.setString(1, film.getName());
             statement.setString(2, film.getDescription());
@@ -54,7 +54,7 @@ public class FilmDbStorage implements FilmStorage {
 
         if (key == null) {
             throw new IllegalStateException(
-                    "База данных не вернула id созданного фильма"
+                "База данных не вернула id созданного фильма"
             );
         }
 
@@ -64,9 +64,9 @@ public class FilmDbStorage implements FilmStorage {
         saveDirectors(film);
 
         return getFilmById(film.getId())
-                .orElseThrow(() -> new NotFoundException(
-                        "Фильм с id=" + film.getId() + " не найден"
-                ));
+            .orElseThrow(() -> new NotFoundException(
+                "Фильм с id=" + film.getId() + " не найден"
+            ));
     }
 
     @Override
@@ -76,21 +76,21 @@ public class FilmDbStorage implements FilmStorage {
         validateGenres(film);
 
         int updated = jdbcTemplate.update("""
-                        UPDATE films
-                        SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ?
-                        WHERE film_id = ?
-                        """,
-                film.getName(),
-                film.getDescription(),
-                Date.valueOf(film.getReleaseDate()),
-                film.getDuration(),
-                film.getMpa().getId(),
-                film.getId()
+                UPDATE films
+                SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ?
+                WHERE film_id = ?
+                """,
+            film.getName(),
+            film.getDescription(),
+            Date.valueOf(film.getReleaseDate()),
+            film.getDuration(),
+            film.getMpa().getId(),
+            film.getId()
         );
 
         if (updated == 0) {
             throw new NotFoundException(
-                    "Фильм с id=" + film.getId() + " не найден"
+                "Фильм с id=" + film.getId() + " не найден"
             );
         }
 
@@ -99,17 +99,17 @@ public class FilmDbStorage implements FilmStorage {
         saveDirectors(film);
 
         return getFilmById(film.getId())
-                .orElseThrow(() -> new NotFoundException(
-                        "Фильм с id=" + film.getId() + " не найден"
-                ));
+            .orElseThrow(() -> new NotFoundException(
+                "Фильм с id=" + film.getId() + " не найден"
+            ));
     }
 
     @Override
     @Transactional
     public void deleteFilm(int id) {
         int deletedRows = jdbcTemplate.update(
-                "DELETE FROM films WHERE film_id = ?",
-                id
+            "DELETE FROM films WHERE film_id = ?",
+            id
         );
 
         if (deletedRows == 0) {
@@ -120,7 +120,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public Optional<Film> getFilmById(int id) {
         List<Film> films = jdbcTemplate.query(
-                "SELECT * FROM films WHERE film_id = ?", filmRowMapper, id);
+            "SELECT * FROM films WHERE film_id = ?", filmRowMapper, id);
         if (films.isEmpty()) {
             return Optional.empty();
         }
@@ -132,7 +132,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public List<Film> getAllFilms() {
         List<Film> films = jdbcTemplate.query(
-                "SELECT * FROM films ORDER BY film_id", filmRowMapper);
+            "SELECT * FROM films ORDER BY film_id", filmRowMapper);
         films.forEach(this::loadRelatedData);
         return films;
     }
@@ -149,9 +149,9 @@ public class FilmDbStorage implements FilmStorage {
         }
 
         Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM mpa WHERE mpa_id = ?",
-                Integer.class,
-                film.getMpa().getId()
+            "SELECT COUNT(*) FROM mpa WHERE mpa_id = ?",
+            Integer.class,
+            film.getMpa().getId()
         );
 
         if (count == null || count == 0) {
@@ -169,7 +169,7 @@ public class FilmDbStorage implements FilmStorage {
                 throw new NotFoundException("Передан пустой жанр");
             }
             Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM genres WHERE genre_id = ?", Integer.class, genre.getId());
+                "SELECT COUNT(*) FROM genres WHERE genre_id = ?", Integer.class, genre.getId());
             if (count == null || count == 0) {
                 throw new NotFoundException("Жанр с id=" + genre.getId() + " не найден");
             }
@@ -178,20 +178,20 @@ public class FilmDbStorage implements FilmStorage {
 
     private void loadMpa(Film film) {
         Mpa mpa = jdbcTemplate.queryForObject("""
-                        SELECT mpa_id, name FROM mpa WHERE mpa_id = ?
-                        """, (rs, rowNum) -> new Mpa(rs.getInt("mpa_id"), rs.getString("name")),
-                film.getMpa().getId());
+                SELECT mpa_id, name FROM mpa WHERE mpa_id = ?
+                """, (rs, rowNum) -> new Mpa(rs.getInt("mpa_id"), rs.getString("name")),
+            film.getMpa().getId());
         film.setMpa(mpa);
     }
 
     private void loadGenres(Film film) {
         List<Genre> genres = jdbcTemplate.query("""
-                SELECT g.genre_id, g.name
-                FROM genres g
-                JOIN film_genres fg ON fg.genre_id = g.genre_id
-                WHERE fg.film_id = ?
-                ORDER BY g.genre_id
-                """, genreRowMapper, film.getId());
+            SELECT g.genre_id, g.name
+            FROM genres g
+            JOIN film_genres fg ON fg.genre_id = g.genre_id
+            WHERE fg.film_id = ?
+            ORDER BY g.genre_id
+            """, genreRowMapper, film.getId());
         film.setGenres(genres);
     }
 
@@ -206,7 +206,7 @@ public class FilmDbStorage implements FilmStorage {
         }
         for (Integer genreId : genreIds) {
             jdbcTemplate.update("INSERT INTO film_genres (film_id, genre_id) VALUES (?, ?)",
-                    film.getId(), genreId);
+                film.getId(), genreId);
         }
     }
 
@@ -231,7 +231,7 @@ public class FilmDbStorage implements FilmStorage {
 
         for (Director director : film.getDirectors()) {
             jdbcTemplate.update("INSERT INTO film_directors (film_id, director_id) VALUES (?, ?)",
-                    film.getId(), director.getId());
+                film.getId(), director.getId());
         }
     }
 
@@ -239,7 +239,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public void addLike(int filmId, int userId) {
         jdbcTemplate.update("MERGE INTO likes (film_id, user_id) KEY (film_id, user_id) VALUES (?, ?)",
-                filmId, userId);
+            filmId, userId);
     }
 
     @Override
@@ -285,9 +285,9 @@ public class FilmDbStorage implements FilmStorage {
         params.add(count);
 
         List<Film> films = jdbcTemplate.query(
-                sql.toString(),
-                filmRowMapper,
-                params.toArray()
+            sql.toString(),
+            filmRowMapper,
+            params.toArray()
         );
 
         films.forEach(this::loadRelatedData);
@@ -304,14 +304,14 @@ public class FilmDbStorage implements FilmStorage {
         }
 
         String sql = String.format("""
-                SELECT f.*
-                FROM films f
-                JOIN film_directors fd ON f.film_id = fd.film_id
-                LEFT JOIN likes l ON l.film_id = f.film_id
-                WHERE fd.director_id = ?
-                GROUP BY f.film_id
-                %s
-                """, orderBy);
+            SELECT f.*
+            FROM films f
+            JOIN film_directors fd ON f.film_id = fd.film_id
+            LEFT JOIN likes l ON l.film_id = f.film_id
+            WHERE fd.director_id = ?
+            GROUP BY f.film_id
+            %s
+            """, orderBy);
 
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, directorId);
 
@@ -333,13 +333,13 @@ public class FilmDbStorage implements FilmStorage {
         boolean searchByDirector = by != null && by.toLowerCase().contains("director");
 
         StringBuilder sql = new StringBuilder("""
-               SELECT f.*
-               FROM films AS f
-               LEFT JOIN film_directors AS fd ON f.film_id=fd.film_id
-               LEFT JOIN directors AS d ON fd.director_id=d.director_id
-               LEFT JOIN likes AS l ON l.film_id=f.film_id
-               WHERE 1=1
-               """);
+            SELECT f.*
+            FROM films AS f
+            LEFT JOIN film_directors AS fd ON f.film_id=fd.film_id
+            LEFT JOIN directors AS d ON fd.director_id=d.director_id
+            LEFT JOIN likes AS l ON l.film_id=f.film_id
+            WHERE 1=1
+            """);
 
         if (searchByDirector && searchByTitle) {
             sql.append(" AND (LOWER(f.name) LIKE ? OR LOWER(d.director_name) LIKE ?) ");
@@ -356,9 +356,9 @@ public class FilmDbStorage implements FilmStorage {
         }
 
         sql.append("""
-                GROUP BY f.film_id
-                ORDER BY COUNT (l.user_id) DESC, f.film_id
-                """);
+            GROUP BY f.film_id
+            ORDER BY COUNT (l.user_id) DESC, f.film_id
+            """);
         List<Film> films = jdbcTemplate.query(sql.toString(), filmRowMapper, params.toArray());
         films.forEach(this::loadRelatedData);
         return films;
@@ -385,35 +385,33 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> getRecommendedFilms(int userId, int count) {
-        String sql = """
-            WITH
-                -- Лайки юзера
-                target_likes AS (
-                    SELECT film_id FROM likes WHERE user_id = ?
-                ),
-                -- юзеры с общими лайками
-                similar_users AS (
-                    SELECT DISTINCT l.user_id
-                    FROM likes l
-                    JOIN target_likes tl ON l.film_id = tl.film_id
-                    WHERE l.user_id != ?
-                ),
-                -- количество пересечений лайков по юзерам
-                film_scores AS (
-                    SELECT l.film_id, COUNT(*) as score
-                    FROM likes l
-                    JOIN similar_users su ON l.user_id = su.user_id
-                    WHERE l.film_id NOT IN (SELECT film_id FROM target_likes)
-                    GROUP BY l.film_id
-                )
-            SELECT f.* FROM films f
-            JOIN film_scores fs ON f.film_id = fs.film_id
-            ORDER BY fs.score DESC, f.film_id
-            LIMIT ?
-            """;
+        List<Integer> targetFilmIds = jdbcTemplate.query(
+            "SELECT film_id FROM likes WHERE user_id = ?",
+            (rs, rowNum) -> rs.getInt("film_id"),
+            userId);
+        if (targetFilmIds.isEmpty()) {
+            return List.of();
+        }
 
-        List<Film> films = jdbcTemplate.query(sql, filmRowMapper, userId, userId, count);
-        films.forEach(this::loadRelatedData);
-        return films;
+        List<Film> overlappingFilms = jdbcTemplate.query("""
+            SELECT f.* FROM films f
+            JOIN likes l ON f.film_id = l.film_id
+            WHERE l.user_id IN (
+              SELECT DISTINCT l2.user_id FROM likes l2
+              JOIN likes t ON l2.film_id = t.film_id
+              WHERE t.user_id = ? AND l2.user_id != ?
+            )
+            GROUP BY f.film_id
+            ORDER BY COUNT(*) DESC, f.film_id
+            """, filmRowMapper, userId, userId
+        );
+
+        List<Film> recommended = overlappingFilms.stream()
+            .filter(film -> !targetFilmIds.contains(film.getId()))
+            .limit(count)
+            .toList();
+
+        recommended.forEach(this::loadRelatedData);
+        return recommended;
     }
 }
