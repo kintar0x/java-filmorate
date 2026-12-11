@@ -337,9 +337,6 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> searchFilms(String query, String by) {
-        if (query == null || query.trim().isEmpty()) {
-            return List.of();
-        }
 
         String searchPattern = "%" + query.toLowerCase().trim() + "%";
         List<Object> params = new ArrayList<>();
