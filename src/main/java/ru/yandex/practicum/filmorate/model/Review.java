@@ -18,8 +18,10 @@ public class Review {
     @NotNull(message = "Поле isPositive не может быть null")
     private Boolean positive;
 
+    @NotNull(message = "Поле userId не может быть null")
     private Integer userId;
 
+    @NotNull(message = "Поле filmId не может быть null")
     private Integer filmId;
 
     private Integer useful;

@@ -13,6 +13,7 @@ import ru.yandex.practicum.filmorate.model.OperationType;
 import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
+import ru.yandex.practicum.filmorate.storage.genre.GenreStorage;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,15 +25,18 @@ public class FilmService {
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
     private final FeedStorage feedStorage;
+    private final GenreStorage genreStorage;
 
     public FilmService(
             @Qualifier("filmDbStorage") FilmStorage filmStorage,
             @Qualifier("userDbStorage") UserStorage userStorage,
-            @Qualifier("feedDbStorage") FeedStorage feedStorage
+            @Qualifier("feedDbStorage") FeedStorage feedStorage,
+            @Qualifier("genreDbStorage") GenreStorage genreStorage
     ) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
         this.feedStorage = feedStorage;
+        this.genreStorage = genreStorage;
     }
 
     public Film addFilm(Film film) {
@@ -90,6 +94,13 @@ public class FilmService {
     public List<Film> getPopularFilms(int count, Integer genreId, Integer year) {
         if (count <= 0) {
             throw new ValidationException("Параметр count должен быть положительным числом");
+        }
+
+        if (genreId != null) {
+            genreStorage.getGenreById(genreId)
+                    .orElseThrow(() -> new NotFoundException(
+                            "Жанр с id=" + genreId + " не найден"
+                    ));
         }
 
         return filmStorage.getPopularFilms(count, genreId, year);
