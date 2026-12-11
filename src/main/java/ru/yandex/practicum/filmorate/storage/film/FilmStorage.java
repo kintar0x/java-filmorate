@@ -20,5 +20,13 @@ public interface FilmStorage {
 
     void removeLike(int filmId, int userId);
 
-    List<Film> getPopularFilms(int count);
+    List<Film> getPopularFilms(int count, Integer genreId, Integer year);
+
+    List<Film> getFilmsByDirector(int directorId, String sortBy);
+
+    List<Film> searchFilms(String query, String by);
+
+    List<Film> getCommonFilms(int userId, int friendId);
+
+    List<Film> getRecommendedFilms(int userId, int count);
 }
