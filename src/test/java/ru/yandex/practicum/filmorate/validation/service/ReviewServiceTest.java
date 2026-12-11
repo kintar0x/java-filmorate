@@ -14,6 +14,7 @@ import ru.yandex.practicum.filmorate.service.ReviewService;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.review.ReviewStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,8 @@ class ReviewServiceTest {
     private FilmStorage filmStorage;
     @Mock
     private UserStorage userStorage;
+    @Mock
+    private FeedStorage feedStorage;
     @InjectMocks
     private ReviewService reviewService;
 
