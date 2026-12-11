@@ -223,9 +223,14 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     private void saveDirectors(Film film) {
+
+        if (film.getDirectors() == null) {
+            return;
+        }
+
         jdbcTemplate.update("DELETE FROM film_directors WHERE film_id = ?", film.getId());
 
-        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+        if (film.getDirectors().isEmpty()) {
             return;
         }
 
@@ -296,6 +301,16 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM directors WHERE director_id = ?",
+                Integer.class,
+                directorId
+        );
+        if (count == null || count == 0) {
+            throw new NotFoundException("Режиссер с id=" + directorId + " не найден");
+        }
+
         String orderBy;
         if ("year".equalsIgnoreCase(sortBy)) {
             orderBy = "ORDER BY f.release_date ASC";
@@ -322,9 +337,6 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> searchFilms(String query, String by) {
-        if (query == null || query.trim().isEmpty()) {
-            return List.of();
-        }
 
         String searchPattern = "%" + query.toLowerCase().trim() + "%";
         List<Object> params = new ArrayList<>();
