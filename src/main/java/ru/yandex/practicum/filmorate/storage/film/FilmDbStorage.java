@@ -223,9 +223,14 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     private void saveDirectors(Film film) {
+
+        if (film.getDirectors() == null) {
+            return;
+        }
+
         jdbcTemplate.update("DELETE FROM film_directors WHERE film_id = ?", film.getId());
 
-        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+        if (film.getDirectors().isEmpty()) {
             return;
         }
 

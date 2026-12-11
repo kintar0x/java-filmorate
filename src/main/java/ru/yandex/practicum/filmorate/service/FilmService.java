@@ -96,6 +96,9 @@ public class FilmService {
     }
 
     public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+        if (sortBy == null || (!sortBy.equals("year") && !sortBy.equals("likes"))) {
+            throw new ValidationException("Параметр sortBy должен быть 'year' или 'likes'");
+        }
         return filmStorage.getFilmsByDirector(directorId, sortBy);
     }
 
