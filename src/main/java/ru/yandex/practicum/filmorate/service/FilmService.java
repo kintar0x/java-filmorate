@@ -103,6 +103,19 @@ public class FilmService {
     }
 
     public List<Film> searchFilms(String query, String by) {
+        if (query == null || query.trim().isEmpty()) {
+            return List.of();
+        }
+
+        if (by == null || by.trim().isEmpty()) {
+            by = "title,director";
+        }
+
+        String lowerBy = by.toLowerCase();
+        if (!lowerBy.equals("title") && !lowerBy.equals("director") &&
+                !lowerBy.equals("title,director") && !lowerBy.equals("director,title")) {
+            throw new ValidationException("Параметр by может содержать только 'title' и/или 'director'");
+        }
         return filmStorage.searchFilms(query, by);
     }
 
