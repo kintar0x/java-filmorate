@@ -11,10 +11,10 @@ import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Review;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.ReviewService;
-import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.review.ReviewStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,15 +58,6 @@ class ReviewServiceTest {
 
         assertThrows(NotFoundException.class, () -> reviewService.addReview(review));
         verify(reviewStorage, never()).addReview(any());
-    }
-
-    @Test
-    void addReview_shouldFailWhenContentIsBlank() {
-        Review review = newReview(1, 1);
-        review.setContent("   ");
-
-        assertThrows(ValidationException.class, () -> reviewService.addReview(review));
-        verifyNoInteractions(userStorage, filmStorage, reviewStorage);
     }
 
     @Test

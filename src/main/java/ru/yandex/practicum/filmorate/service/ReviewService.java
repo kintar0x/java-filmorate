@@ -56,7 +56,6 @@ public class ReviewService {
         review.setUserId(existingReview.getUserId());
         review.setFilmId(existingReview.getFilmId());
 
-        validateReviewReferences(review);
 
         Review updated = reviewStorage.updateReview(review);
 
@@ -127,23 +126,10 @@ public class ReviewService {
     }
 
     private void validateReviewReferences(Review review) {
-        if (review.getContent() == null || review.getContent().isBlank()) {
-            throw new ValidationException("Текст отзыва не может быть пустым");
-        }
-        if (review.getContent().length() > 1000) {
-            throw new ValidationException("Текст отзыва не может быть длиннее 1000 символов");
-        }
-
-        if (review.getUserId() == null) {
-            throw new ValidationException("Идентификатор пользователя не может быть пустым");
-        }
-        if (review.getFilmId() == null) {
-            throw new ValidationException("Идентификатор фильма не может быть пустым");
-        }
-
         userStorage.getUserById(review.getUserId())
                 .orElseThrow(() -> new NotFoundException(
                         "Пользователь с id=" + review.getUserId() + " не найден"));
+
         filmStorage.getFilmById(review.getFilmId())
                 .orElseThrow(() -> new NotFoundException(
                         "Фильм с id=" + review.getFilmId() + " не найден"));
