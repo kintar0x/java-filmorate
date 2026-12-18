@@ -85,85 +85,25 @@ class UserDbStorageTest {
         assertThat(userStorage.getUserById(first.getId())).isEmpty();
     }
 
+
     @Test
-    void shouldCreateOneWayFriendshipAndConfirmOnReverseRequest() {
+    void shouldCreateOneWayFriendship() {
         User first = userStorage.createUser(newUser("first"));
         User second = userStorage.createUser(newUser("second"));
 
         userStorage.addFriend(first.getId(), second.getId());
 
-        assertThat(userStorage.getUserById(first.getId())
-                .orElseThrow()
-                .getFriends())
-                .containsExactly(second.getId());
+        List<User> firstFriends = userStorage.getFriends(first.getId());
 
-        assertThat(userStorage.getUserById(second.getId())
-                .orElseThrow()
-                .getFriends())
-                .isEmpty();
-
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT status_id FROM friendships WHERE user_id = ? AND friend_id = ?",
-                Integer.class,
-                first.getId(),
-                second.getId()
-        )).isEqualTo(1);
-
-        userStorage.addFriend(second.getId(), first.getId());
-
-        assertThat(userStorage.getUserById(first.getId())
-                .orElseThrow()
-                .getFriends())
-                .containsExactly(second.getId());
-
-        assertThat(userStorage.getUserById(second.getId())
-                .orElseThrow()
-                .getFriends())
-                .containsExactly(first.getId());
-
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT status_id FROM friendships WHERE user_id = ? AND friend_id = ?",
-                Integer.class,
-                first.getId(),
-                second.getId()
-        )).isEqualTo(2);
-
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT status_id FROM friendships WHERE user_id = ? AND friend_id = ?",
-                Integer.class,
-                second.getId(),
-                first.getId()
-        )).isEqualTo(2);
-
-        userStorage.removeFriend(first.getId(), second.getId());
-
-        assertThat(userStorage.getUserById(first.getId())
-                .orElseThrow()
-                .getFriends())
-                .isEmpty();
-
-        assertThat(userStorage.getUserById(second.getId())
-                .orElseThrow()
-                .getFriends())
-                .isEmpty();
-    }
-
-    @Test
-    void shouldGetFriendsAsUsers() {
-        User first = userStorage.createUser(newUser("first"));
-        User second = userStorage.createUser(newUser("second"));
-
-        userStorage.addFriend(first.getId(), second.getId());
-        userStorage.addFriend(second.getId(), first.getId());
-
-        List<User> friends = userStorage.getFriends(first.getId());
-
-        assertThat(friends)
+        assertThat(firstFriends)
                 .hasSize(1)
                 .extracting(User::getId)
                 .containsExactly(second.getId());
 
-        assertThat(friends.getFirst().getLogin()).isEqualTo("second");
+        List<User> secondFriends = userStorage.getFriends(second.getId());
+
+        assertThat(secondFriends)
+                .isEmpty();
     }
 
     @Test

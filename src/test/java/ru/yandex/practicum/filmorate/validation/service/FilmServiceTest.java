@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.FilmService;
+import ru.yandex.practicum.filmorate.storage.feed.FeedStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -24,6 +25,8 @@ class FilmServiceTest {
     private FilmStorage filmStorage;
     @Mock
     private UserStorage userStorage;
+    @Mock
+    private FeedStorage feedStorage;
     @InjectMocks
     private FilmService filmService;
 
@@ -60,11 +63,11 @@ class FilmServiceTest {
     @Test
     void getPopularFilms_shouldUseStorageQuery() {
         List<Film> films = List.of(new Film(), new Film());
-        when(filmStorage.getPopularFilms(10)).thenReturn(films);
+        when(filmStorage.getPopularFilms(10, null, null)).thenReturn(films);
 
-        List<Film> popular = filmService.getPopularFilms(10);
+        List<Film> popular = filmService.getPopularFilms(10, null, null);
 
         assertEquals(films, popular);
-        verify(filmStorage).getPopularFilms(10);
+        verify(filmStorage).getPopularFilms(10, null, null);
     }
 }

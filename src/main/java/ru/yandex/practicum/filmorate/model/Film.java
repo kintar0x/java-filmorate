@@ -9,7 +9,9 @@ import ru.yandex.practicum.filmorate.validation.AfterReleaseDate;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Data
 public class Film {
@@ -32,4 +34,6 @@ public class Film {
     private List<Genre> genres = new ArrayList<>();
 
     private Mpa mpa;
+
+    private Set<Director> directors = new LinkedHashSet<>();
 }
